@@ -76,7 +76,13 @@ describe("bookmarking a Lesson", () => {
 
 describe("saving a Note", () => {
   it("creates the Note with the body trimmed", () => {
-    const result = saveNote(db, base.user.id, lessonIds[0], "  # not a heading  ", NOW);
+    const result = saveNote(
+      db,
+      base.user.id,
+      lessonIds[0],
+      "  # not a heading  ",
+      NOW
+    );
 
     expect(result).toMatchObject({
       ok: true,
