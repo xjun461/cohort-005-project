@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import * as schema from "~/db/schema";
 import { bookmarks, courses, lessons, modules, notes } from "~/db/schema";
 import { MAX_NOTE_LENGTH } from "~/lib/notes";
+import { plainText } from "~/lib/text";
 
 // ─── Bookmarks and Notes ───
 // What a Student attaches to a Lesson for themselves. See GLOSSARY.md.
@@ -22,7 +23,9 @@ export function isBookmarked(db: Db, studentId: number, lessonId: number) {
   return !!db
     .select({ id: bookmarks.id })
     .from(bookmarks)
-    .where(and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId)))
+    .where(
+      and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId))
+    )
     .get();
 }
 
@@ -35,7 +38,9 @@ export function toggleBookmark(
 ): boolean {
   const removed = db
     .delete(bookmarks)
-    .where(and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId)))
+    .where(
+      and(eq(bookmarks.userId, studentId), eq(bookmarks.lessonId, lessonId))
+    )
     .returning({ id: bookmarks.id })
     .all();
   if (removed.length > 0) return false;
@@ -71,7 +76,7 @@ export function saveNote(
   body: string,
   now: Date
 ): SaveNoteResult {
-  const trimmed = body.trim();
+  const trimmed = plainText(body.trim());
   if (trimmed.length > MAX_NOTE_LENGTH) {
     return {
       ok: false,
@@ -89,7 +94,13 @@ export function saveNote(
   const at = now.toISOString();
   const note = db
     .insert(notes)
-    .values({ userId: studentId, lessonId, body: trimmed, createdAt: at, updatedAt: at })
+    .values({
+      userId: studentId,
+      lessonId,
+      body: trimmed,
+      createdAt: at,
+      updatedAt: at,
+    })
     .onConflictDoUpdate({
       target: [notes.userId, notes.lessonId],
       set: { body: trimmed, updatedAt: at },
